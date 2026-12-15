@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException
+from schemas.student import StudentCreate, StudentResponse,StudentUpdate,MessageResponse
 from sqlalchemy.orm import Session
 
 from database import get_db
@@ -8,22 +9,33 @@ router = APIRouter(
     prefix="/db-students",
     tags=["Database Students"]
 )
-@router.post("/", status_code=201)
-def create_student(student: dict, db: Session = Depends(get_db)):
-   new_student = StudentModel(
-    name=student["name"],
-    age=student["age"],
-    course=student["course"]
+
+@router.post("/", status_code=201, response_model=StudentResponse)
+def create_student(student: StudentCreate, db: Session = Depends(get_db)):
+    new_student = StudentModel(
+        name=student.name,
+        age=student.age,
+        course=student.course
     )
-   db.add(new_student)
-   db.commit()
-   db.refresh(new_student)
-   return new_student
-@router.get("/")
+
+    try:
+       db.add(new_student)
+       db.commit()
+       db.refresh(new_student)
+
+    except Exception:
+        db.rollback()
+        
+        raise 
+
+    return new_student
+@router.get("/", response_model=list[StudentResponse])
 def get_students(db: Session = Depends(get_db)):
     students = db.query(StudentModel).all()
     return students
-@router.get("/{student_id}")
+
+
+@router.get("/{student_id}", response_model=StudentResponse)
 def get_student(student_id: int, db: Session = Depends(get_db)):
 
     student = db.query(StudentModel).filter(
@@ -38,12 +50,8 @@ def get_student(student_id: int, db: Session = Depends(get_db)):
 
     return student
 
-@router.put("/{student_id}")
-def update_student(
-    student_id: int,
-    student: dict,
-    db: Session = Depends(get_db)
-):
+@router.put("/{student_id}", response_model=StudentResponse)
+def update_student(student_id: int, student: StudentUpdate, db: Session = Depends(get_db)):
     existing_student = db.query(StudentModel).filter(
         StudentModel.id == student_id
     ).first()
@@ -54,20 +62,20 @@ def update_student(
             detail="Student not found"
         )
 
-    existing_student.name = student["name"]
-    existing_student.age = student["age"]
-    existing_student.course = student["course"]
+    existing_student.name = student.name
+    existing_student.age = student.age
+    existing_student.course = student.course
 
     db.commit()
     db.refresh(existing_student)
 
     return existing_student
-@router.delete("/{student_id}")
-def delete_student(student_id: int, db: Session = Depends(get_db)):
 
+@router.delete("/{student_id}",response_model=MessageResponse)
+def delete_student(student_id: int,db: Session = Depends(get_db)):
     student = db.query(StudentModel).filter(
         StudentModel.id == student_id
-    ).first()
+        ).first()
 
     if student is None:
         raise HTTPException(
