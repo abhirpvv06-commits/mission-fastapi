@@ -4,7 +4,7 @@ from sqlalchemy import engine_from_config
 from sqlalchemy import pool
 
 from alembic import context
-from dotenv import load_dotenv
+from config import settings
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
@@ -27,10 +27,9 @@ from database import Base
 import models
 
 target_metadata = Base.metadata
-load_dotenv()
 config.set_main_option(
     "sqlalchemy.url",
-    os.getenv("DATABASE_URL")
+    settings.DATABASE_URL
 )
 # other values from the config, defined by the needs of env.py,
 # can be acquired:

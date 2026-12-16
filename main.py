@@ -1,4 +1,8 @@
-
+import logging
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+)
 from pydantic import BaseModel
 from routers.students import router as students_router
 from fastapi import FastAPI, HTTPException
@@ -7,6 +11,10 @@ from sqlalchemy.orm import Session
 from fastapi import Depends
 
 app = FastAPI()
+
+
+logger = logging.getLogger(__name__)
+logger.info("FastAPI application initialized")
 
 app.include_router(students_router)
 
@@ -29,6 +37,7 @@ class Student(BaseModel):
 
 @app.get("/")
 def home():
+    logger.info("Home endpoint was accessed")
     return {"message": "Welcome to my first API"}
 
 
@@ -96,6 +105,7 @@ def get_students(course: str, limit: int = 10):
 def get_student(student_id: int):
 
     if student_id != 2179:
+        logger.warning("Student ID: %s", student_id)
         raise HTTPException(
             status_code=404,
             detail="Student not found"
@@ -122,7 +132,8 @@ students = {
 def update_student(student_id: int, student: Student):
 
     if student_id not in students:
-        raise HTTPException(
+       logger.warning("Cannot update student: student_id=%s not found",student_id)
+       raise HTTPException(
             status_code=404,
             detail="Student not found"
         )
@@ -144,7 +155,8 @@ def update_student(student_id: int, student: Student):
 def delete_student(student_id: int):
 
     if student_id not in students:
-        raise HTTPException(
+       logger.warning("Cannot delete student: student_id=%s not found",student_id)
+       raise HTTPException(
             status_code=404,
             detail="Student not found"
         )

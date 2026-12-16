@@ -1,9 +1,12 @@
 from fastapi import APIRouter, Depends, HTTPException
+import logging
+from sqlalchemy.exc import SQLAlchemyError
 from schemas.student import StudentCreate, StudentResponse,StudentUpdate,MessageResponse
 from sqlalchemy.orm import Session
 
 from database import get_db
 from models import Student as StudentModel
+logger = logging.getLogger(__name__)
 
 router = APIRouter(
     prefix="/db-students",
@@ -23,10 +26,12 @@ def create_student(student: StudentCreate, db: Session = Depends(get_db)):
        db.commit()
        db.refresh(new_student)
 
-    except Exception:
+    except SQLAlchemyError:
         db.rollback()
-        
-        raise 
+        logger.exception("Database error while creating student")
+        raise HTTPException(
+            status_code=500,
+            detail="Internal server error")
 
     return new_student
 @router.get("/", response_model=list[StudentResponse])
@@ -43,6 +48,7 @@ def get_student(student_id: int, db: Session = Depends(get_db)):
     ).first()
 
     if student is None:
+        logger.warning("Student not found: student_id=%s", student_id)
         raise HTTPException(
             status_code=404,
             detail="Student not found"
@@ -57,17 +63,24 @@ def update_student(student_id: int, student: StudentUpdate, db: Session = Depend
     ).first()
 
     if existing_student is None:
+        logger.warning("Cannot update student: student_id=%s not found",student_id)
         raise HTTPException(
-            status_code=404,
-            detail="Student not found"
-        )
+        status_code=404,
+        detail="Student not found"
+    )
+    try:
+        existing_student.name = student.name
+        existing_student.age = student.age
+        existing_student.course = student.course
+        db.commit()
+        db.refresh(existing_student)
 
-    existing_student.name = student.name
-    existing_student.age = student.age
-    existing_student.course = student.course
-
-    db.commit()
-    db.refresh(existing_student)
+    except SQLAlchemyError:
+            db.rollback()
+            logger.exception("Database error while updating student")
+            raise HTTPException(
+                status_code=500,
+                detail="Internal server error")
 
     return existing_student
 
@@ -78,12 +91,19 @@ def delete_student(student_id: int,db: Session = Depends(get_db)):
         ).first()
 
     if student is None:
+        logger.warning("Cannot delete student: student_id=%s not found",student_id)
         raise HTTPException(
             status_code=404,
             detail="Student not found"
         )
+    try:
+        db.delete(student)
+        db.commit()
 
-    db.delete(student)
-    db.commit()
-
+    except SQLAlchemyError:
+        db.rollback()
+        logger.exception("Database error while deleting student")
+        raise HTTPException(
+            status_code=500,
+            detail="Internal server error")
     return {"message": "Student deleted successfully"}
