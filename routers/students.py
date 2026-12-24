@@ -18,7 +18,7 @@ def create_student(student: StudentCreate, db: Session = Depends(get_db)):
     new_student = StudentModel(
         name=student.name,
         age=student.age,
-        course=student.course
+        email=student.email
     )
 
     try:
@@ -71,7 +71,7 @@ def update_student(student_id: int, student: StudentUpdate, db: Session = Depend
     try:
         existing_student.name = student.name
         existing_student.age = student.age
-        existing_student.course = student.course
+        existing_student.email = student.email
         db.commit()
         db.refresh(existing_student)
 

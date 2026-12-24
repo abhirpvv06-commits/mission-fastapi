@@ -29,7 +29,7 @@ import models
 target_metadata = Base.metadata
 config.set_main_option(
     "sqlalchemy.url",
-    settings.DATABASE_URL
+    settings.DATABASE_URL.replace("%", "%%")
 )
 # other values from the config, defined by the needs of env.py,
 # can be acquired:
