@@ -10,10 +10,11 @@ class Student(Base):
        CheckConstraint("age >= 1", name="check_student_age"),
        )
 
-    id = Column(Integer, primary_key=True, index=True)
+    id = Column(Integer, primary_key=True)
     email=Column(String,unique=True,nullable=True)
     name = Column(String, nullable=False)
     age = Column(Integer, nullable=False)
+    phone_number = Column(String, nullable=True)
     enrollments = relationship(
     "Enrollment",
     back_populates="student",
@@ -25,7 +26,7 @@ class Student(Base):
 class Course(Base):
     __tablename__ ="courses"
    
-    id = Column(Integer, primary_key=True, index=True)
+    id = Column(Integer, primary_key=True)
     course_code = Column(String, nullable=False,unique=True)
     title = Column(String, nullable=False)
     credits = Column(Integer, nullable=True)

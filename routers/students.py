@@ -3,6 +3,7 @@ import logging
 from sqlalchemy.exc import SQLAlchemyError
 from schemas.student import StudentCreate, StudentResponse,StudentUpdate,MessageResponse
 from sqlalchemy.orm import Session
+from sqlalchemy.exc import IntegrityError
 
 from database import get_db
 from models import Student as StudentModel
@@ -13,7 +14,15 @@ router = APIRouter(
     tags=["Database Students"]
 )
 
-@router.post("/", status_code=201, response_model=StudentResponse)
+@router.post(
+    "/",
+    status_code=201,
+    response_model=StudentResponse,
+    responses={
+        409: {"description": "Student data conflicts with an existing record"},
+        500: {"description": "Internal server error"}
+    }
+)
 def create_student(student: StudentCreate, db: Session = Depends(get_db)):
     new_student = StudentModel(
         name=student.name,
@@ -26,12 +35,21 @@ def create_student(student: StudentCreate, db: Session = Depends(get_db)):
        db.commit()
        db.refresh(new_student)
 
+    except IntegrityError:
+        db.rollback()
+        logger.warning("Student creation failed due to a database constraint")
+        raise HTTPException(
+            status_code=409,
+            detail="Student data conflicts with an existing record"
+        )
+
     except SQLAlchemyError:
         db.rollback()
         logger.exception("Database error while creating student")
         raise HTTPException(
             status_code=500,
-            detail="Internal server error")
+            detail="Internal server error"
+        )
 
     return new_student
 @router.get("/", response_model=list[StudentResponse])

@@ -9,6 +9,7 @@ from fastapi import FastAPI, HTTPException
 from database import engine, Base, get_db
 from sqlalchemy.orm import Session
 from fastapi import Depends
+from sqlalchemy import text
 
 app = FastAPI()
 
@@ -18,7 +19,7 @@ logger.info("FastAPI application initialized")
 
 app.include_router(students_router)
 
-Base.metadata.create_all(bind=engine)
+# Base.metadata.create_all(bind=engine)
 
 
 class Girl(BaseModel):
@@ -71,10 +72,19 @@ def about():
 
 
 @app.get("/health")
-def about():
-    return {
-        "status": "Healthy"
-    }
+def health_check(db: Session = Depends(get_db)):
+    try:
+        db.execute(text("SELECT 1"))
+        return {
+            "status": "Healthy",
+            "database": "Connected"
+        }
+    except Exception:
+        logger.exception("Database health check failed")
+        raise HTTPException(
+            status_code=503,
+            detail="Database unavailable"
+        )
 
 
 @app.post("/girl", status_code=201)
