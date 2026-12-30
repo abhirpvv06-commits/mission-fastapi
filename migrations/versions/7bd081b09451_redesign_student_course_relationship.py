@@ -45,7 +45,7 @@ def upgrade() -> None:
     # Step 4: Transfer distinct course names
     op.execute("""
     INSERT INTO courses (course_code, title, credits)
-    SELECT DISTINCT course, course, NULL
+    SELECT DISTINCT course, course, NULL::INTEGER
     FROM students
     WHERE course IS NOT NULL
 """)
