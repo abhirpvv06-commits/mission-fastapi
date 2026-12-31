@@ -12,7 +12,8 @@ engine = create_engine(
     pool_size=5,
     max_overflow=10,
     pool_timeout=30,
-    pool_recycle=1800
+    pool_recycle=1800,
+    pool_pre_ping=True
 )
 @event.listens_for(engine, "connect")
 def enable_foreign_keys(dbapi_connection, connection_record):
