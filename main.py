@@ -1,8 +1,7 @@
 import logging
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s"
-)
+from logging_config import setup_logging
+
+setup_logging()
 from pydantic import BaseModel
 from routers.students import router as students_router
 from fastapi import FastAPI, HTTPException
