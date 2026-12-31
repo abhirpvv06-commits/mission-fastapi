@@ -34,6 +34,7 @@ def create_student(student: StudentCreate, db: Session = Depends(get_db)):
        db.add(new_student)
        db.commit()
        db.refresh(new_student)
+       logger.info("Student created successfully: student_id=%s", new_student.id)
 
     except IntegrityError:
         db.rollback()
@@ -55,6 +56,9 @@ def create_student(student: StudentCreate, db: Session = Depends(get_db)):
 @router.get("/", response_model=list[StudentResponse])
 def get_students(db: Session = Depends(get_db)):
     students = db.query(StudentModel).all()
+
+    logger.info("Retrieved %s students", len(students))
+
     return students
 
 
@@ -92,6 +96,7 @@ def update_student(student_id: int, student: StudentUpdate, db: Session = Depend
         existing_student.email = student.email
         db.commit()
         db.refresh(existing_student)
+        logger.info("Student updated successfully: student_id=%s", student_id)
 
     except SQLAlchemyError:
             db.rollback()
@@ -117,6 +122,7 @@ def delete_student(student_id: int,db: Session = Depends(get_db)):
     try:
         db.delete(student)
         db.commit()
+        logger.info("Student deleted successfully: student_id=%s", student_id)
 
     except SQLAlchemyError:
         db.rollback()
