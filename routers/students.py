@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException
+
 import logging
 from sqlalchemy.exc import SQLAlchemyError
 from schemas.student import StudentCreate, StudentResponse,StudentUpdate,MessageResponse
@@ -38,21 +39,14 @@ def create_student(student: StudentCreate, db: Session = Depends(get_db)):
 
     except IntegrityError:
         db.rollback()
-        logger.warning("Student creation failed due to a database constraint")
-        raise HTTPException(
-            status_code=409,
-            detail="Student data conflicts with an existing record"
-        )
+        raise
 
     except SQLAlchemyError:
         db.rollback()
-        logger.exception("Database error while creating student")
-        raise HTTPException(
-            status_code=500,
-            detail="Internal server error"
-        )
+        raise
 
     return new_student
+
 @router.get("/", response_model=list[StudentResponse])
 def get_students(db: Session = Depends(get_db)):
     students = db.query(StudentModel).all()
@@ -99,11 +93,8 @@ def update_student(student_id: int, student: StudentUpdate, db: Session = Depend
         logger.info("Student updated successfully: student_id=%s", student_id)
 
     except SQLAlchemyError:
-            db.rollback()
-            logger.exception("Database error while updating student")
-            raise HTTPException(
-                status_code=500,
-                detail="Internal server error")
+        db.rollback()
+        raise
 
     return existing_student
 
@@ -126,8 +117,5 @@ def delete_student(student_id: int,db: Session = Depends(get_db)):
 
     except SQLAlchemyError:
         db.rollback()
-        logger.exception("Database error while deleting student")
-        raise HTTPException(
-            status_code=500,
-            detail="Internal server error")
+        raise
     return {"message": "Student deleted successfully"}

@@ -1,19 +1,44 @@
 import logging
 from logging_config import setup_logging
-
-setup_logging()
 from pydantic import BaseModel
 from routers.students import router as students_router
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import JSONResponse
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from database import engine, Base, get_db
 from sqlalchemy.orm import Session
 from fastapi import Depends
 from sqlalchemy import text
 
+setup_logging()
+logger = logging.getLogger(__name__)
+
 app = FastAPI()
 
+@app.exception_handler(IntegrityError)
+async def integrity_error_handler(request: Request, exc: IntegrityError):
+    logger.warning("Database integrity constraint violation")
 
-logger = logging.getLogger(__name__)
+    return JSONResponse(
+        status_code=409,
+        content={
+            "detail": "Student data conflicts with an existing record"
+        }
+    )
+
+@app.exception_handler(SQLAlchemyError)
+async def database_error_handler(request: Request, exc: SQLAlchemyError):
+    logger.exception("Unhandled database error")
+
+    return JSONResponse(
+        status_code=500,
+        content={
+            "detail": "Internal server error"
+        }
+    )
+
+
+
 logger.info("FastAPI application initialized")
 
 app.include_router(students_router)
