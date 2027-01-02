@@ -43,6 +43,11 @@ logger.info("FastAPI application initialized")
 
 app.include_router(students_router)
 
+app.include_router(
+    students_router,
+    prefix="/api/v1"
+)
+
 # Base.metadata.create_all(bind=engine)
 
 
