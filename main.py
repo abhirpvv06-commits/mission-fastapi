@@ -114,7 +114,7 @@ def get_students(course: str, limit: int = 10):
 def get_student(student_id: int):
 
     if student_id != 2179:
-        logger.warning("Student ID: %s", student_id)
+        logger.warning("Student not found: student_id=%s", student_id)
         raise HTTPException(
             status_code=404,
             detail="Student not found"
